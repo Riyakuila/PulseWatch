@@ -2,6 +2,7 @@ import { Response, NextFunction } from "express";
 import { z } from "zod";
 import { prisma } from "../config/prisma";
 import { AuthRequest } from "../middleware/auth.middleware";
+import { scheduleMonitorJob, removeMonitorJob } from "../queues/monitor.queue";
 
 const createMonitorSchema = z.object({
   name: z.string().min(1).max(80),
@@ -31,7 +32,7 @@ export const createMonitor = async (
         userId: req.userId!,
       },
     });
-    // Step 3 hook: schedule BullMQ repeatable job here
+    await scheduleMonitorJob(monitor.id, monitor.intervalSec);
     res.status(201).json({ monitor });
   } catch (err) {
     next(err);
@@ -128,6 +129,7 @@ export const deleteMonitor = async (
     }
 
     await prisma.monitor.delete({ where: { id: existing.id } });
+    await removeMonitorJob(existing.id);
     res.status(204).send();
   } catch (err) {
     next(err);

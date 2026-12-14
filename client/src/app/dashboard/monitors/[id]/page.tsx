@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, AlertTriangle, CheckCircle2, Clock } from "lucide-react";
@@ -42,7 +42,7 @@ interface MonitorDetail {
   incidents: Incident[];
 }
 
-export default function MonitorDetailPage() {
+function MonitorDetailContent() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [monitor, setMonitor] = useState<MonitorDetail | null>(null);
@@ -296,5 +296,19 @@ export default function MonitorDetailPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function MonitorDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-950 text-slate-400 flex items-center justify-center">
+          Loading monitor details...
+        </div>
+      }
+    >
+      <MonitorDetailContent />
+    </Suspense>
   );
 }

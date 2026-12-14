@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { apiFetch, setToken } from "@/lib/api";
+import { toast } from "sonner";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -23,6 +24,7 @@ export default function RegisterPage() {
         body: JSON.stringify({ name, email, password }),
       });
       setToken(data.token);
+      toast.success("Account created! Welcome to PulseWatch.");
       router.push("/dashboard");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Registration failed");

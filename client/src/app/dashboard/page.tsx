@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Activity, Plus, Trash2, LogOut } from "lucide-react";
 import { apiFetch, clearToken, getToken } from "@/lib/api";
+import { toast } from "sonner";
 
 interface Monitor {
   id: string;
@@ -21,6 +22,7 @@ export default function DashboardPage() {
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [intervalSec, setIntervalSec] = useState(60);
+  const [webhookUrl, setWebhookUrl] = useState("");
   const [error, setError] = useState("");
 
   const loadMonitors = async () => {
@@ -64,10 +66,17 @@ export default function DashboardPage() {
     try {
       await apiFetch("/monitors", {
         method: "POST",
-        body: JSON.stringify({ name, url, intervalSec: Number(intervalSec) }),
+        body: JSON.stringify({ 
+          name, 
+          url, 
+          intervalSec: Number(intervalSec),
+          ...(webhookUrl ? { webhookUrl } : {}),
+         }),
       });
+      toast.success(`Monitor "${name}" created successfully`);
       setName("");
       setUrl("");
+      setWebhookUrl("");
       loadMonitors();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to create monitor");
@@ -75,8 +84,13 @@ export default function DashboardPage() {
   };
 
   const handleDelete = async (id: string) => {
-    await apiFetch(`/monitors/${id}`, { method: "DELETE" });
-    loadMonitors();
+    try {
+      await apiFetch(`/monitors/${id}`, { method: "DELETE" });
+      toast.success("Monitor deleted successfully");
+      loadMonitors();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to delete monitor");
+    }
   };
 
   const badgeColor = (status: Monitor["status"]) => {
@@ -96,6 +110,7 @@ export default function DashboardPage() {
           <button
             onClick={() => {
               clearToken();
+              toast.info("Logged out successfully");
               router.push("/login");
             }}
             className="flex items-center gap-2 text-sm text-slate-400 hover:text-white"
@@ -107,7 +122,7 @@ export default function DashboardPage() {
         {/* Create Monitor Form */}
         <form
           onSubmit={handleCreate}
-          className="bg-slate-900 border border-slate-800 rounded-xl p-5 grid grid-cols-1 md:grid-cols-4 gap-3"
+          className="bg-slate-900 border border-slate-800 rounded-xl p-5 grid grid-cols-1 md:grid-cols-5 gap-3"
         >
           <input
             placeholder="Monitor Name (e.g. Portfolio API)"
@@ -122,6 +137,13 @@ export default function DashboardPage() {
             required
             value={url}
             onChange={(e) => setUrl(e.target.value)}
+            className="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm"
+          />
+          <input
+            type="url"
+            placeholder="Webhook URL (optional)"
+            value={webhookUrl}
+            onChange={(e) => setWebhookUrl(e.target.value)}
             className="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm"
           />
           <select

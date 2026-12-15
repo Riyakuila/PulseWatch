@@ -1,0 +1,13 @@
+pulsewatch-riya.duckdns.org {
+    handle /api/* {
+        reverse_proxy server:5000
+    }
+
+    handle /health {
+        reverse_proxy server:5000
+    }
+
+    handle {
+        reverse_proxy client:3000
+    }
+}
